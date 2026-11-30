@@ -1,0 +1,9 @@
+# How often Prometheus collects metrics
+global:
+  scrape_interval: 5s
+
+# Where to collect them from
+scrape_configs:
+  - job_name: "payment"
+    static_configs:
+      - targets: ["payment:8000"]
