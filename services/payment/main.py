@@ -4,8 +4,9 @@ Receives a payment request and answers APPROVED or DECLINED.
 All data is made up. No real payments are processed.
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from pydantic import BaseModel
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 app = FastAPI(title="PayGuard Payment Service")
 
@@ -19,6 +20,21 @@ MERCHANTS = {
 
 # Simple fraud rule: any payment above this amount is declined for review.
 FRAUD_LIMIT = 10000.00
+
+# --- Metrics: numbers the service keeps counting for monitoring ---
+
+# Counts every payment, split by result (APPROVED/DECLINED) and response code.
+PAYMENTS = Counter(
+    "payguard_payments_total",
+    "Number of payments processed",
+    ["status", "response_code"],
+)
+
+# Measures how long each payment takes to process.
+PAYMENT_DURATION = Histogram(
+    "payguard_payment_duration_seconds",
+    "Time taken to process a payment, in seconds",
+)
 
 
 # What a payment request must look like.
@@ -35,9 +51,25 @@ def health():
     return {"status": "UP", "service": "payment"}
 
 
-# The main endpoint: receives a payment and decides approve or decline.
+# Metrics page: Prometheus reads the counters from here.
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# The main endpoint: receives a payment, decides, and records metrics.
 @app.post("/payments")
 def process_payment(payment: PaymentRequest):
+    with PAYMENT_DURATION.time():
+        result = decide(payment)
+    PAYMENTS.labels(
+        status=result["status"], response_code=result["response_code"]
+    ).inc()
+    return result
+
+
+# The approval rules, same as before.
+def decide(payment):
     merchant = MERCHANTS.get(payment.merchant_id)
 
     if merchant is None:
