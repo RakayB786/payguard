@@ -1,8 +1,8 @@
 # INC-001: Payment service down
 
-**Date:** 2026-12-04
-**Severity:** SEV-1 (all payments failing)
-**Status:** Resolved
+- **Date:** 2026-12-04
+- **Severity:** SEV-1 (all payments failing)
+- **Status:** Resolved
 
 ## Summary
 The payment service stopped, and every payment request failed for about 1 minute.
