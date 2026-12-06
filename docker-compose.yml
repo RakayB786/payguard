@@ -1,9 +1,30 @@
 services:
+  # PostgreSQL: stores merchants and transactions
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: payguard
+      POSTGRES_PASSWORD: payguard
+      POSTGRES_DB: payguard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payguard -d payguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # Your payment service, built from your Dockerfile
   payment:
     build: ./services/payment
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://payguard:payguard@db:5432/payguard
+    depends_on:
+      db:
+        condition: service_healthy
 
   # Prometheus: collects and stores the metrics
   prometheus:
@@ -18,3 +39,7 @@ services:
     image: grafana/grafana
     ports:
       - "3000:3000"
+
+# Named storage, so the database keeps its data when containers restart
+volumes:
+  pgdata:
