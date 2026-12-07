@@ -1,29 +1,31 @@
 """
 PayGuard Payment Service
 Receives a payment request and answers APPROVED or DECLINED.
+Merchants are read from PostgreSQL, and every payment is saved there.
 All data is made up. No real payments are processed.
 """
 
+import os
+
+import psycopg
 from fastapi import FastAPI, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 app = FastAPI(title="PayGuard Payment Service")
 
-# Fake list of merchants. Later this will move into a real database.
-MERCHANTS = {
-    "M1001": {"name": "ABC Electronics", "status": "ACTIVE"},
-    "M1002": {"name": "XYZ Retail", "status": "ACTIVE"},
-    "M1003": {"name": "Global Store", "status": "SUSPENDED"},
-    "M1004": {"name": "Charlotte Coffee", "status": "ACTIVE"},
-}
+# The database address. Docker Compose passes it in as DATABASE_URL.
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL", "postgresql://payguard:payguard@localhost:5432/payguard"
+)
 
 # Simple fraud rule: any payment above this amount is declined for review.
 FRAUD_LIMIT = 10000.00
 
 # --- Metrics: numbers the service keeps counting for monitoring ---
 
-# Counts every payment, split by result (APPROVED/DECLINED) and response code.
+# Counts every payment, split by result (APPROVED/DECLINED/ERROR) and response code.
 PAYMENTS = Counter(
     "payguard_payments_total",
     "Number of payments processed",
@@ -45,7 +47,12 @@ class PaymentRequest(BaseModel):
     currency: str = "USD"
 
 
-# Health check: lets us (and later, monitoring tools) ask "are you alive?"
+# Opens a connection to the database. Gives up after 3 seconds if it can't connect.
+def get_connection():
+    return psycopg.connect(DATABASE_URL, connect_timeout=3)
+
+
+# Health check: lets us (and monitoring tools) ask "are you alive?"
 @app.get("/health")
 def health():
     return {"status": "UP", "service": "payment"}
@@ -57,24 +64,41 @@ def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
-# The main endpoint: receives a payment, decides, and records metrics.
+# The main endpoint: receives a payment, decides, saves it, and records metrics.
 @app.post("/payments")
 def process_payment(payment: PaymentRequest):
     with PAYMENT_DURATION.time():
-        result = decide(payment)
+        try:
+            with get_connection() as conn:
+                result = decide(conn, payment)
+                save_transaction(conn, payment, result)
+        except psycopg.Error:
+            # The database is unreachable or failed. Tell the caller clearly.
+            result = {
+                "transaction_id": payment.transaction_id,
+                "status": "ERROR",
+                "response_code": "96",
+                "message": "System error, please retry",
+            }
+            PAYMENTS.labels(status="ERROR", response_code="96").inc()
+            return JSONResponse(status_code=503, content=result)
+
     PAYMENTS.labels(
         status=result["status"], response_code=result["response_code"]
     ).inc()
     return result
 
 
-# The approval rules, same as before.
-def decide(payment):
-    merchant = MERCHANTS.get(payment.merchant_id)
+# The approval rules. Merchants now come from the database.
+def decide(conn, payment):
+    row = conn.execute(
+        "SELECT status FROM merchants WHERE merchant_id = %s",
+        (payment.merchant_id,),
+    ).fetchone()
 
-    if merchant is None:
+    if row is None:
         return decline(payment, "03", "Unknown merchant")
-    if merchant["status"] != "ACTIVE":
+    if row[0] != "ACTIVE":
         return decline(payment, "03", "Merchant is not active")
     if payment.amount <= 0:
         return decline(payment, "13", "Invalid amount")
@@ -87,6 +111,25 @@ def decide(payment):
         "response_code": "00",
         "message": "Approved",
     }
+
+
+# Saves the payment and its result in the transactions table.
+def save_transaction(conn, payment, result):
+    conn.execute(
+        """
+        INSERT INTO transactions
+            (transaction_id, merchant_id, amount, currency, status, response_code)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        (
+            payment.transaction_id,
+            payment.merchant_id,
+            payment.amount,
+            payment.currency,
+            result["status"],
+            result["response_code"],
+        ),
+    )
 
 
 # Builds a decline response, so we don't repeat the same code four times.
