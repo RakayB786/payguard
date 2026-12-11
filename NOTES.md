@@ -33,3 +33,14 @@ docker start <name>                                # start a stopped container
 docker rm <name>                                   # delete a stopped container
 ```
 
+
+## Docker Compose commands
+```bash
+docker compose up -d                       # start all project containers in the background
+docker compose ps                          # list project containers (add -a for stopped ones)
+docker compose stop <service>              # stop one service
+docker compose start <service>             # start a stopped service
+docker compose logs <service> --tail 20    # last 20 log lines of a service
+docker compose exec db psql -U payguard -d payguard -c "SQL"   # run SQL in the database
+curl http://localhost:8000/health          # ask the service if it's alive
+```
