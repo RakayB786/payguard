@@ -11,7 +11,7 @@ import psycopg
 from fastapi import FastAPI, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 app = FastAPI(title="PayGuard Payment Service")
 
@@ -38,6 +38,12 @@ PAYMENT_DURATION = Histogram(
     "Time taken to process a payment, in seconds",
 )
 
+# 1 if the database answered the last health check, 0 if it did not.
+DB_UP = Gauge(
+    "payguard_db_up",
+    "Whether the payment service can reach its database (1 = yes, 0 = no)",
+)
+
 
 # What a payment request must look like.
 class PaymentRequest(BaseModel):
@@ -52,15 +58,37 @@ def get_connection():
     return psycopg.connect(DATABASE_URL, connect_timeout=3)
 
 
-# Health check: lets us (and monitoring tools) ask "are you alive?"
+# Asks the database a tiny question ("SELECT 1"). True if it answers, False if not.
+def database_is_up():
+    try:
+        with get_connection() as conn:
+            conn.execute("SELECT 1")
+        DB_UP.set(1)
+        return True
+    except psycopg.Error:
+        DB_UP.set(0)
+        return False
+
+
+# Deep health check: the service is only UP if it can also reach the database.
+# Returns 200 when healthy and 503 when not, so monitoring tools can tell the difference.
 @app.get("/health")
 def health():
-    return {"status": "UP", "service": "payment"}
+    db_ok = database_is_up()
+    body = {
+        "status": "UP" if db_ok else "DOWN",
+        "service": "payment",
+        "checks": {"database": "UP" if db_ok else "DOWN"},
+    }
+    return JSONResponse(status_code=200 if db_ok else 503, content=body)
 
 
 # Metrics page: Prometheus reads the counters from here.
+# Every time Prometheus asks (every 5 seconds), we re-check the database first,
+# so payguard_db_up is always fresh.
 @app.get("/metrics")
 def metrics():
+    database_is_up()
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
