@@ -59,7 +59,7 @@ reconnected on the next request because it opens a new connection for each payme
 - Still no automatic alerting, so detection depended on someone watching
 
 ## Action items
-- [ ] Make /health check the database too (deep health check)
-- [ ] Add an alert on payment error rate, not just service up/down
+- [x] Make /health check the database too (deep health check)
+- [x] Add an alert on payment error rate, not just service up/down
 - [ ] Record failed payments so there is an audit trail
 - [ ] Carry over from INC-001: add alerting and automatic restarts
