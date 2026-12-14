@@ -49,6 +49,6 @@ Payments recovered within seconds.
   customers retrying and being charged twice
 
 ## Action items
-- [ ] Add an alert that fires when the payment service is down for 1 minute
+- [x] Add an alert that fires when the payment service is down for 1 minute
 - [x] Configure automatic restarts so the service recovers without a human
 - [ ] Make payments safe to retry (idempotency, see INC-010)
