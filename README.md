@@ -23,6 +23,23 @@ response code:
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    loadgen["Load generator<br/>tools/loadgen.py"] -->|POST /payments| payment
+
+    subgraph compose["Docker Compose"]
+        payment["payment<br/>FastAPI service<br/>:8000"]
+        db[("db<br/>PostgreSQL")]
+        prometheus["prometheus<br/>metrics store<br/>:9090"]
+        grafana["grafana<br/>dashboard and alerts<br/>:3000"]
+    end
+
+    payment -->|reads merchants, saves transactions| db
+    prometheus -->|scrapes /metrics every 5s| payment
+    grafana -->|queries metrics| prometheus
+```
+
+
 Four services run together with Docker Compose:
 
 - **payment**: Python and FastAPI service that authorizes payments
