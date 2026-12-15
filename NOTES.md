@@ -44,3 +44,7 @@ docker compose logs <service> --tail 20    # last 20 log lines of a service
 docker compose exec db psql -U payguard -d payguard -c "SQL"   # run SQL in the database
 curl http://localhost:8000/health          # ask the service if it's alive
 ```
+
+## Progress log
+- Session 7 (Dec 13): deep health check, honest health panel, error rate alert
+- Session 8 (Dec 14 to 15): automatic restarts, verified no-data alert, INC-003 slow database, latency alert
