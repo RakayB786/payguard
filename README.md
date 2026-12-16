@@ -7,6 +7,12 @@ going down, and databases getting slow while every health check still says "heal
 
 All data is made up. No real payments are processed.
 
+## Demo
+
+[![Watch the PayGuard demo](https://img.youtube.com/vi/M9j-qKzJ62Q/hqdefault.jpg)](https://youtu.be/M9j-qKzJ62Q)
+
+▶️ [Watch the 5-minute demo](https://youtu.be/M9j-qKzJ62Q): I take the database down on purpose, then show the health check, dashboard and alert catching it, and the service recovering on its own.
+
 ## What it does
 
 A payment request comes in, the service checks the merchant and some basic fraud
