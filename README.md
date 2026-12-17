@@ -1,5 +1,7 @@
 # PayGuard: a payment reliability lab
 
+[![CI](https://github.com/RakayB786/payguard/actions/workflows/ci.yml/badge.svg)](https://github.com/RakayB786/payguard/actions/workflows/ci.yml)
+
 PayGuard is a mock card payment service that I run, monitor and break on purpose
 to practice site reliability engineering end to end. It is built around the kinds
 of incidents that happen in real payment systems: services crashing, databases
@@ -70,6 +72,7 @@ and alerts behave like a real system.
   - Payment p95 latency above 500 ms for 1 minute, for slowdowns where nothing fails
 - **Automatic restarts:** the payment service uses `restart: unless-stopped`,
   so a crash recovers in seconds without a human
+  - **CI pipeline:** GitHub Actions runs 8 automated tests on every push, then builds the Docker image only if they pass
 
 ## Incidents
 
@@ -139,7 +142,6 @@ Python, FastAPI, PostgreSQL, Docker, Docker Compose, Prometheus, Grafana, Git
 
 ## What's next
 
-- CI/CD with GitHub Actions (test and build on every push)
 - Load the Grafana dashboard and alerts automatically on startup
 - Open action items: safe payment retries, an audit trail for failed payments,
   a database lock timeout, and a latency SLO
