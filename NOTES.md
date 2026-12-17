@@ -45,6 +45,27 @@ docker compose exec db psql -U payguard -d payguard -c "SQL"   # run SQL in the 
 curl http://localhost:8000/health          # ask the service if it's alive
 ```
 
+
+## Files and folders
+```bash
+pwd                          # show which folder I'm in
+ls <folder>                  # list files in a folder
+ls -1 | sed -n 'l'           # list names with $ at the end (shows hidden spaces)
+cat <file>                   # print a file's contents
+mv <from> <to>               # move or rename a file or folder
+mkdir -p <folder>            # create a folder (and any parent folders)
+clear                        # clear the Terminal screen (or Cmd + K)
+```
+
+## Testing
+```bash
+python -m pytest -v          # run all tests, one line per test
+```
+
+
+
 ## Progress log
 - Session 7 (Dec 13): deep health check, honest health panel, error rate alert
 - Session 8 (Dec 14 to 15): automatic restarts, verified no-data alert, INC-003 slow database, latency alert
+- Session 9 (Dec 15 to 16): README, architecture diagram, demo video (https://youtu.be/M9j-qKzJ62Q)
+- Session 10 (Dec 16 to 17): 8 automated tests with pytest, GitHub Actions CI pipeline, CI badge
