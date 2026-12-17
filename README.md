@@ -71,8 +71,7 @@ and alerts behave like a real system.
     so it also fires when the whole service is down
   - Payment p95 latency above 500 ms for 1 minute, for slowdowns where nothing fails
 - **Automatic restarts:** the payment service uses `restart: unless-stopped`,
-  so a crash recovers in seconds without a human
-  - **CI pipeline:** GitHub Actions runs 8 automated tests on every push, then builds the Docker image only if they pass
+  so a crash recovers in seconds without a human- **CI pipeline:** GitHub Actions runs 8 automated tests on every push, then builds the Docker image only if they pass
 
 ## Incidents
 
