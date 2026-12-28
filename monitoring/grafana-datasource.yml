@@ -1,0 +1,10 @@
+# Grafana reads this at startup and creates the Prometheus data source.
+# The uid matches the one saved in payguard-overview.json.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: bg5w3hj59zu2od
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
