@@ -36,7 +36,7 @@ services:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
 
   # Grafana: turns the metrics into dashboards
-    grafana:
+  grafana:
     image: grafana/grafana
     ports:
       - "3000:3000"
